@@ -35,7 +35,8 @@
 
 ---
 
-### Computer Engineering Student · Full-Stack Developer (MERN) · Android Developer · AI & Cloud Systems
+# Pratik Pople — Full-Stack & Android Developer
+**Computer Engineering Student · MERN Stack · Kotlin / Android · REST APIs · Cloud & AI Systems**
 
 I design and build end-to-end software across **mobile, web, APIs, and cloud workflows** from **Maharashtra, India**. Rather than stopping at isolated UI demos, I focus on taking practical ideas through **concept → architecture → database & security design → implementation → deployment**.
 
