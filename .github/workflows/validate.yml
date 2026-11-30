@@ -1,0 +1,71 @@
+# Validates SVG XML well-formedness, YAML workflow syntax, and relative asset paths.
+name: Profile Quality Checks
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "output/**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    name: Validate SVGs, Workflows, and Local Paths
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate SVG XML structure
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          svg_files = sorted(glob.glob("assets/*.svg"))
+          assert svg_files, "No SVG files found in assets/"
+          for path in svg_files:
+              ET.parse(path)
+              print(f"OK SVG: {path}")
+          EOF
+
+      - name: Validate workflow YAML syntax
+        run: |
+          ruby -ryaml -e '
+            Dir.glob(".github/workflows/*.yml").sort.each do |file|
+              YAML.safe_load(File.read(file), aliases: true)
+              puts "OK YAML: #{file}"
+            end
+          '
+
+      - name: Verify local image references in README
+        run: |
+          python3 - <<'EOF'
+          import os
+          import re
+
+          with open("README.md", "r", encoding="utf-8") as f:
+              readme = f.read()
+
+          # Match relative src="..." and Markdown image targets ![alt](path)
+          html_srcs = re.findall(r'(?:src|srcset)=["\']([^"\']+)["\']', readme)
+          md_imgs = re.findall(r'!\[[^\]]*\]\(([^)]+)\)', readme)
+
+          for target in html_srcs + md_imgs:
+              target = target.strip().split()[0]
+              if target.startswith(("http://", "https://", "#")):
+                  continue
+              clean = re.sub(r"^\./", "", target).split("#")[0].split("?")[0]
+              if clean.startswith("output/"):
+                  # output/ SVGs are generated asynchronously by snake.yml
+                  print(f"NOTE generated asset target: {clean}")
+                  continue
+              assert os.path.exists(clean), f"Missing referenced asset: {clean}"
+              print(f"OK asset path: {clean}")
+          EOF

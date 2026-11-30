@@ -1,0 +1,56 @@
+# Automatically generates animated GitHub contribution snake SVGs
+# for dark and light themes and commits updates to output/.
+name: Generate Contribution Snake
+
+on:
+  # Run automatically once every 24 hours at 00:00 UTC
+  schedule:
+    - cron: "0 0 * * *"
+
+  # Allow manual runs from the GitHub Actions tab or CLI
+  workflow_dispatch:
+
+  # Regenerate when profile files (other than output/) are updated on main
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "output/**"
+
+# Prevent concurrent workflow runs from racing on git push
+concurrency:
+  group: contribution-snake-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Build Snake SVGs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout profile repository
+        uses: actions/checkout@v4
+
+      - name: Generate light and dark contribution snake SVGs
+        uses: Platane/snk/svg-only@v3
+        with:
+          # Reads the repository owner's contribution grid dynamically (no hardcoded user/token)
+          github_user_name: ${{ github.repository_owner }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          outputs: |
+            output/github-contribution-grid-snake.svg?palette=github-light&color_snake=#0969DA
+            output/github-contribution-grid-snake-dark.svg?palette=github-dark&color_snake=#58A6FF
+
+      - name: Commit and push updated snake SVGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add output/
+          if git diff --cached --quiet; then
+            echo "No changes to contribution snake SVGs; skipping commit."
+          else
+            git commit -m "chore(profile): update contribution snake SVGs [skip ci]"
+            git push
+          fi
